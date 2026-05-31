@@ -1,4 +1,3 @@
-import ctypes
 import sys
 import time
 
@@ -7,9 +6,6 @@ from PyQt5.QtWidgets import *
 
 from app.ui_pc import mainview
 from app.ui_pc.tool.pc_decrypt import pc_decrypt
-
-ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("WeChatReport")
-
 
 class ViewController(QWidget):
     def __init__(self):

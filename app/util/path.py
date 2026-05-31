@@ -1,5 +1,5 @@
 import os
-import winreg
+from pathlib import Path
 
 from app.person_pc import MePC
 from app.util import dat2pic
@@ -20,22 +20,51 @@ def get_abs_path(path):
         return ':/icons/icons/404.png'
 
 
+def _macos_wechat_paths():
+    home = Path.home()
+    container_root = home / 'Library' / 'Containers'
+    containers = sorted(container_root.glob('com.tencent.xinWeChat*'))
+    containers.extend(
+        [
+            container_root / 'com.tencent.xinWeChat',
+            container_root / 'com.tencent.xinWeChatAppStore',
+        ]
+    )
+
+    roots = []
+    for container in containers:
+        roots.extend(
+            [
+                container / 'Data' / 'Documents' / 'xwechat_files',
+                container / 'Data' / 'Library' / 'Application Support' / 'com.tencent.xinWeChat',
+            ]
+        )
+
+    account_dirs = []
+    for root in roots:
+        if not root.exists():
+            continue
+        account_dirs.extend(path.parent for path in root.glob('*/db_storage') if path.is_dir())
+        account_dirs.extend(path.parent for path in root.glob('*/*/Message') if path.is_dir())
+
+    unique_dirs = []
+    seen = set()
+    for directory in account_dirs:
+        try:
+            resolved = directory.resolve()
+        except Exception:
+            resolved = directory
+        if resolved not in seen:
+            seen.add(resolved)
+            unique_dirs.append(resolved)
+    if unique_dirs:
+        return str(sorted(unique_dirs, key=lambda p: p.stat().st_mtime, reverse=True)[0])
+
+    existing_roots = [root for root in roots if root.exists()]
+    if existing_roots:
+        return str(sorted(existing_roots, key=lambda p: p.stat().st_mtime, reverse=True)[0])
+    return str(container_root / 'com.tencent.xinWeChat' / 'Data' / 'Documents')
+
+
 def wx_path():
-    ## 获取当前用户名
-    users = os.path.expandvars('$HOMEPATH')
-    ## 找到3ebffe94.ini配置文件
-    f = open(r'C:' + users + '\\AppData\\Roaming\\Tencent\\WeChat\\All Users\\config\\3ebffe94.ini')
-    txt = f.read()
-    f.close()
-    # 打开Windows注册表
-    reg_key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                             "Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders")
-    # 获取“我的文档”路径的注册表键值
-    documents_path_value = winreg.QueryValueEx(reg_key, "Personal")
-    # 输出路径
-    ##读取文件将路径放到wx_location变量里
-    if txt == 'MyDocument:':
-        wx_location = documents_path_value[0] + '\WeChat Files'
-    else:
-        wx_location = txt + "\WeChat Files"
-    return wx_location
+    return _macos_wechat_paths()

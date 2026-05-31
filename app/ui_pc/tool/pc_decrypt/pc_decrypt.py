@@ -3,12 +3,10 @@ import os.path
 import time
 import traceback
 
-from PyQt5.QtCore import pyqtSignal, QThread, QUrl, QFile, QIODevice, QTextStream
+from PyQt5.QtCore import pyqtSignal, QThread, QUrl
 from PyQt5.QtGui import QDesktopServices
 from PyQt5.QtWidgets import QWidget, QMessageBox, QFileDialog
 
-from app.DataBase import msg, micro_msg, misc, hard_link
-from app.DataBase.merge import merge_databases
 from app.decrypt import get_wx_info, decrypt
 from app.log import logger
 from app.util import path
@@ -43,47 +41,36 @@ class DecryptControl(QWidget, decryptUi.Ui_Dialog):
     # @log
     def get_info(self):
         try:
-            file = QFile(':/data/version_list.json')
-            if file.open(QIODevice.ReadOnly | QIODevice.Text):
-                stream = QTextStream(file)
-                content = stream.readAll()
-                file.close()
-                VERSION_LIST = json.loads(content)
-            else:
-                return
-            result = get_wx_info.get_info(VERSION_LIST)
+            result = get_wx_info.get_info()
             print(result)
-            if result == -1:
-                QMessageBox.critical(self, "错误", "请登录微信")
-            elif result == -2:
-                QMessageBox.critical(self, "错误", "微信版本不匹配\n请更新微信版本为:3.9.8.15")
-            elif result == -3:
-                QMessageBox.critical(self, "错误", "WeChat WeChatWin.dll Not Found")
-            else:
-                self.ready = True
-                self.info = result[0]
-                self.label_key.setText(self.info['key'])
-                self.lineEdit.setText(self.info['wxid'])
-                self.label_name.setText(self.info['name'])
-                self.label_phone.setText(self.info['mobile'])
-                self.label_pid.setText(str(self.info['pid']))
-                self.label_version.setText(self.info['version'])
-                self.lineEdit.setFocus()
-                self.checkBox.setChecked(True)
-                self.get_wxidSignal.emit(self.info['wxid'])
-                directory = os.path.join(path.wx_path(), self.info['wxid'])
-                if os.path.exists(directory):
-                    self.label_db_dir.setText(directory)
-                    self.wx_dir = directory
-                    self.checkBox_2.setChecked(True)
-                    self.ready = True
-                if self.ready:
-                    self.label_ready.setText('已就绪')
-                if self.wx_dir and os.path.exists(os.path.join(self.wx_dir)):
-                    self.label_ready.setText('已就绪')
+            if isinstance(result, str):
+                QMessageBox.critical(self, "错误", result)
+                return
+            if not result:
+                QMessageBox.critical(self, "错误", "未找到微信账号数据目录")
+                return
+
+            self.ready = True
+            self.info = result[0]
+            self.label_key.setText(self.info.get('key', 'None'))
+            self.lineEdit.setText(self.info.get('wxid', 'None'))
+            self.label_name.setText(self.info.get('name', 'None'))
+            self.label_phone.setText(self.info.get('mobile', 'None'))
+            self.label_pid.setText(str(self.info.get('pid', 'None')))
+            self.label_version.setText(self.info.get('version', 'Unknown'))
+            self.lineEdit.setFocus()
+            self.checkBox.setChecked(True)
+            self.get_wxidSignal.emit(self.info.get('wxid', 'None'))
+
+            directory = self.info.get('filePath')
+            if directory and os.path.exists(directory):
+                self.label_db_dir.setText(directory)
+                self.wx_dir = directory
+                self.checkBox_2.setChecked(True)
+                self.label_ready.setText('已就绪')
         except Exception as e:
             print(e)
-            QMessageBox.critical(self, "错误", "请登录微信")
+            QMessageBox.critical(self, "错误", "请确认 macOS 微信已登录，且已授予终端/应用访问微信容器目录的权限")
             logger.error(traceback.format_exc())
             traceback.print_exc()
 
@@ -96,12 +83,12 @@ class DecryptControl(QWidget, decryptUi.Ui_Dialog):
 
     def select_db_dir(self):
         directory = QFileDialog.getExistingDirectory(
-            self, "选取微信文件保存目录——能看到Msg文件夹",
+            self, "选取微信文件保存目录——请选择能看到 db_storage 的账号目录",
             path.wx_path()
-        )  # 起始路径
-        db_dir = os.path.join(directory, 'Msg')
-        if not os.path.exists(db_dir):
-            QMessageBox.critical(self, "错误", "文件夹选择错误\n一般以wxid_xxx结尾")
+        )
+        db_dir = self._resolve_db_dir(directory)
+        if not db_dir:
+            QMessageBox.critical(self, "错误", "文件夹选择错误\n请选择能看到 db_storage 的账号目录")
             return
 
         self.label_db_dir.setText(directory)
@@ -110,23 +97,58 @@ class DecryptControl(QWidget, decryptUi.Ui_Dialog):
         if self.ready:
             self.label_ready.setText('已就绪')
 
+    def _resolve_db_dir(self, directory):
+        if not directory:
+            return None
+        candidates = [
+            os.path.join(directory, 'db_storage'),
+            directory,
+        ]
+        for candidate in candidates:
+            if not os.path.exists(candidate):
+                continue
+            if os.path.basename(candidate) == 'db_storage':
+                return candidate
+            if os.path.exists(os.path.join(candidate, 'message')) or any(name.endswith('.db') for name in os.listdir(candidate)):
+                return candidate
+        return None
+
+    def _load_key_map(self):
+        for filename in (
+            os.environ.get('WECHATMSG_KEYS_JSON'),
+            os.path.join('app', 'data', 'keys.json'),
+            'keys.json',
+        ):
+            if not filename or not os.path.exists(filename):
+                continue
+            try:
+                with open(filename, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                return {k: v for k, v in data.items() if isinstance(v, str)}
+            except Exception:
+                logger.warning('读取 keys.json 失败', exc_info=True)
+        return {}
+
     def decrypt(self):
         if not self.ready:
-            QMessageBox.critical(self, "错误", "请先获取密钥")
+            QMessageBox.critical(self, "错误", "请先获取微信信息")
             return
         if not self.wx_dir:
-            QMessageBox.critical(self, "错误", "请先选择微信安装路径")
+            QMessageBox.critical(self, "错误", "请先选择微信数据目录")
             return
         if self.lineEdit.text() == 'None':
             QMessageBox.critical(self, "错误", "请填入wxid")
             return
-        db_dir = os.path.join(self.wx_dir, 'Msg')
-        if self.ready:
-            if not os.path.exists(db_dir):
-                QMessageBox.critical(self, "错误", "文件夹选择错误\n一般以wxid_xxx结尾")
-                return
+        db_dir = self._resolve_db_dir(self.wx_dir)
+        if self.ready and not db_dir:
+            QMessageBox.critical(self, "错误", "文件夹选择错误\n请选择能看到 db_storage 的账号目录")
+            return
+        key_map = self._load_key_map()
+        if self.info.get('key') in (None, '', 'None') and not key_map:
+            QMessageBox.critical(self, "错误", "未找到数据库密钥\n请设置 WECHATMSG_KEY，或将 per-database keys.json 放到 app/data/keys.json")
+            return
 
-        self.thread2 = DecryptThread(db_dir, self.info['key'])
+        self.thread2 = DecryptThread(db_dir, self.info.get('key'), key_map)
         self.thread2.maxNumSignal.connect(self.setProgressBarMaxNum)
         self.thread2.signal.connect(self.progressBar_view)
         self.thread2.okSignal.connect(self.btnExitClicked)
@@ -169,14 +191,6 @@ class DecryptControl(QWidget, decryptUi.Ui_Dialog):
         except:
             with open('./info.json', 'w', encoding='utf-8') as f:
                 f.write(json.dumps(dic))
-            # 目标数据库文件
-        target_database = "app/DataBase/Msg/MSG.db"
-        # 源数据库文件列表
-        source_databases = [f"app/DataBase/Msg/MSG{i}.db" for i in range(20)]
-        import shutil
-        shutil.copy("app/DataBase/Msg/MSG0.db", target_database)  # 使用一个数据库文件作为模板
-        # 合并数据库
-        merge_databases(source_databases, target_database)
         self.DecryptSignal.emit(True)
         self.close()
 
@@ -186,39 +200,34 @@ class DecryptThread(QThread):
     maxNumSignal = pyqtSignal(int)
     okSignal = pyqtSignal(str)
 
-    def __init__(self, db_path, key):
+    def __init__(self, db_path, key, key_map=None):
         super(DecryptThread, self).__init__()
         self.db_path = db_path
         self.key = key
+        self.key_map = key_map or {}
         self.textBrowser = None
 
     def __del__(self):
         pass
 
     def run(self):
-        misc.close()
-        msg.close()
-        micro_msg.close()
-        hard_link.close()
         QThread.sleep(1)
         # data.decrypt(self.db_path, self.key)
         output_dir = 'app/DataBase/Msg'
-        try:
-            if not os.path.exists(output_dir):
-                os.mkdir(output_dir)
-        except:
-            os.mkdir('app')
-            os.mkdir('app/DataBase')
-            os.mkdir('app/DataBase/Msg')
+        os.makedirs(output_dir, exist_ok=True)
         tasks = []
         if os.path.exists(self.db_path):
             for root, dirs, files in os.walk(self.db_path):
                 for file in files:
-                    if '.db' == file[-3:]:
+                    if file.endswith('.db'):
                         inpath = os.path.join(root, file)
-                        # print(inpath)
-                        output_path = os.path.join(output_dir, file)
-                        tasks.append([self.key, inpath, output_path])
+                        relpath = os.path.relpath(inpath, self.db_path).replace(os.sep, '/')
+                        db_key = self.key_map.get(relpath) or self.key_map.get(f'db_storage/{relpath}') or self.key
+                        if db_key in (None, '', 'None'):
+                            continue
+                        output_path = os.path.join(output_dir, relpath)
+                        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+                        tasks.append([db_key, inpath, output_path])
         self.maxNumSignal.emit(len(tasks))
         for i, task in enumerate(tasks):
             decrypt.decrypt(*task)

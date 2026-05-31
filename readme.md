@@ -102,7 +102,7 @@ graph TB
 git clone https://github.com/yourusername/fork-WeChatMsg.git
 
 # 2. 安装依赖
-pip install -r requirements.txt
+pip install -r requirements_macos.txt
 
 # 3. 运行图形界面
 python main.py
@@ -110,6 +110,24 @@ python main.py
 # 4. 运行命令行工具
 python main_cli.py --help
 ```
+
+
+### macOS Apple Silicon / 微信 4.1.5.240
+
+本分支已做跨平台启动兼容，目标环境为 Apple M2 Pro、macOS 26.4.1 (25E253)、微信 4.1.5.240：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements_macos.txt
+python decrypt_window.py
+```
+
+注意事项：
+
+- macOS 版微信的数据目录通常位于 `~/Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files/<账号>/db_storage`，选择目录时可选择账号目录或 `db_storage` 目录。
+- macOS 微信 4.1.x 使用 per-database key。请通过环境变量 `WECHATMSG_KEY` 提供单一数据库密钥，或将形如 `{"message/message_0.db": "64位十六进制key"}` 的 `keys.json` 放到 `app/data/keys.json`。
+- `requirements_macos.txt` 仅保留 macOS 运行所需依赖；原 `requirements.txt` 保持不变，避免拉取请求中出现二进制编码文件变更。
 
 ## 🛠️ 技术栈
 
