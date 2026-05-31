@@ -135,7 +135,6 @@ class Output(QThread):
         elif self.output_type == self.CSV:
             # print("线程导出csv")
             # self.to_csv(self.ta_username, "path")
-            origin_docx_path = f"{os.path.abspath('.')}/data/聊天记录/{self.ta_username}"
             messages = data.get_all_message(self.ta_username)
             # print(messages)
             self.Child0 = ChildThread(self.Me, self.ta_username, messages, conRemark, 0, type_=ChildThread.CSV)
@@ -178,7 +177,6 @@ class ChildThread(QThread):
         table = doc.add_table(rows=1, cols=2, style='Normal Table')
         table.cell(0, 1).height = shared.Inches(0.5)
         table.cell(0, 0).height = shared.Inches(0.5)
-        text_size = 1
         if isSend:
             '''表格右对齐'''
             table.alignment = WD_PARAGRAPH_ALIGNMENT.RIGHT
@@ -247,9 +245,7 @@ class ChildThread(QThread):
         :return:
         '''
         imgPath = data.get_emoji(imgPath)
-        if 1:
-            is_Exist = os.path.exists(imgPath)
-            self.image(doc, isSend, Type=47, content=content, imgPath=imgPath)
+        self.image(doc, isSend, Type=47, content=content, imgPath=imgPath)
 
     def wx_file(self, doc, isSend, content, status):
         '''
@@ -314,8 +310,6 @@ class ChildThread(QThread):
                     text = pattern3.search(content).groupdict()['content']
                 else:
                     text = '图片'
-        if status == 5:
-            message = '（未发出） ' + ''
         content_cell = self.create_table(doc, isSend)
         content_cell.paragraphs[0].add_run(title)
         content_cell.paragraphs[0].font_size = shared.Inches(0.5)
@@ -376,8 +370,6 @@ class ChildThread(QThread):
         for message in messages:
             self.progressSignal.emit(self.i)
             self.i += 1
-            msgId = message[0]
-            ta_username = message[7]
             Type = int(message[2])
             isSend = message[4]
             content = message[8]
@@ -417,8 +409,6 @@ class ChildThread(QThread):
         '''创建联系人目录'''
         # print('123', messages)
         filename = f"{os.path.abspath('.')}/data/聊天记录/{conRemark}/{conRemark}.csv"
-        last_timestamp = 1601968667000
-        columns = ["用户名", "消息内容", "发送时间", "发送状态", "消息类型", "isSend", "msgId"]
         df = pd.DataFrame()
         df["用户名"] = np.array(list(map(lambda x: x[7], messages)))
         df["消息内容"] = np.array(list(map(lambda x: x[8], messages)))

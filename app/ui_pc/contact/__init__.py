@@ -1,1 +1,1 @@
-from .contact_window import ContactWindow
+from .contact_window import ContactWindow as ContactWindow

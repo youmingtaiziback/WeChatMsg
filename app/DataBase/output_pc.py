@@ -358,7 +358,6 @@ class ChildThread(QThread):
             str_time = message[8]
             # print(type_, type(type_))
             is_send = message[4]
-            avatar = MePC().avatar_path if is_send else self.contact.avatar_path
             timestamp = message[5]
             self.progressSignal.emit(index)
             if type_ == 1:

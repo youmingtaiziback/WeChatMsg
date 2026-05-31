@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from .config import *
+from app.resources import resource_rc  # noqa: F401
 
 
 class ImageBox(QWidget):
@@ -97,7 +98,7 @@ class MainDemo(QWidget):
 
         self.setWindowTitle("Image Viewer")
         self.setFixedSize(1000, 600)
-        self.setWindowIcon(QIcon('./app/data/icons/logo.svg'))
+        self.setWindowIcon(QIcon(':/icons/icons/logo.svg'))
         self.zoom_in = QPushButton("")
         self.zoom_in.clicked.connect(self.large_click)
         self.zoom_in.setFixedSize(30, 30)

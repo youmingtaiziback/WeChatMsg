@@ -25,4 +25,4 @@ def create_title_page(nickname, time, avatar_path):
 
 
 if __name__ == '__main__':
-    create_title_page('小学生', '2023-09-18 20:39:08', 'D:\Project\Python\WeChatMsg\\app\data\icons\default_avatar.svg')
+    create_title_page('小学生', '2023-09-18 20:39:08', r'D:\Project\Python\WeChatMsg\app\data\icons\default_avatar.svg')
