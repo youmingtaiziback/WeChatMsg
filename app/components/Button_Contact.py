@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from PyQt5 import QtWidgets, QtGui, QtCore
 from PyQt5.QtCore import *
 
@@ -32,7 +30,7 @@ class ContactUi(QtWidgets.QPushButton):
                     remark = data.get_conRemark(rconversation[9])
                     msg = self.digest.split(':')[1].strip('\n').strip()
                     self.digest = f'{remark}:{msg}'
-                except Exception as e:
+                except Exception:
                     pass
             else:
                 pass
@@ -93,8 +91,6 @@ class ContactUi(QtWidgets.QPushButton):
         )
 
     def show_info(self, id):
-        time = datetime.now().strftime("%m-%d %H:%M")
-        msg = '还没说话'
         self.label_avatar.setPixmap(self.contact.avatar)  # 在label上显示图片
         self.label_remark.setText(self.contact.conRemark)
         self.label_msg.setText(self.digest)

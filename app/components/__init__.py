@@ -1,1 +1,1 @@
-from .contact_info_ui import ContactQListWidgetItem
+from .contact_info_ui import ContactQListWidgetItem as ContactQListWidgetItem

@@ -25,9 +25,7 @@ def get_code(file_path):
     head_index = 0
     while head_index < len(pic_head):
         # 使用第一个头信息字节来计算加密码
-        # 第二个字节来验证解密码是否正确
         code = dat_read[0] ^ pic_head[head_index]
-        idf_code = dat_read[1] ^ code
         head_index = head_index + 1
         # if idf_code == pic_head[head_index]:
         #     dat_file.close()
@@ -84,7 +82,7 @@ def find_datfile(dir_path, out_path):
 
 
 if __name__ == "__main__":
-    path = "E:\86390\Documents\WeChat Files\wxid_27hqbq7vx5hf22\FileStorage\CustomEmotion\\71\\"
+    path = r"E:\86390\Documents\WeChat Files\wxid_27hqbq7vx5hf22\FileStorage\CustomEmotion\71"
     outpath = "D:\\test"
     if not os.path.exists(outpath):
         os.mkdir(outpath)

@@ -1,61 +1,38 @@
 import sys
-import time
 
-from PyQt5.QtWidgets import *
+from PyQt5.QtWidgets import QApplication
 
 import app.DataBase.data as DB
 from app.Ui import decrypt, mainview
 
+
 class ViewController:
     def __init__(self):
-        self.viewMainWIn = None
-        self.viewDecrypt = None
+        self.view_main_window = None
+        self.view_decrypt = None
 
-    def loadDecryptView(self):
-        """
-        登录界面
-        :return:
-        """
+    def load_decrypt_view(self):
+        """Open the main window directly when the database is ready; otherwise show decrypt view."""
         if DB.is_db_exist():
-            self.loadMainWinView()
-        else:
-            self.viewDecrypt = decrypt.DecryptControl()  # 需要将view login设为成员变量
-            self.viewDecrypt.DecryptSignal.connect(self.loadMainWinView)
-            self.viewDecrypt.show()
-            self.viewDecrypt.db_exist()
+            self.load_main_window()
+            return
 
-    def loadPCDecryptView(self):
-        """
-        登录界面
-        :return:
-        """
-        self.viewDecrypt = pc_decrypt.DecryptControl()
-        self.viewDecrypt.DecryptSignal.connect(self.loadMainWinView)
-        self.viewDecrypt.show()
+        self.view_decrypt = decrypt.DecryptControl()
+        self.view_decrypt.DecryptSignal.connect(self.load_main_window)
+        self.view_decrypt.show()
+        self.view_decrypt.db_exist()
 
-    def loadMainWinView(self, username=None):
-        """
-        聊天界面
-        :param username: 账号
-        :return:
-        """
-        username = ''
-        start = time.time()
-        self.viewMainWIn = mainview.MainWinController(username=username)
-        self.viewMainWIn.setWindowTitle("Chat")
-        # print(username)
-        self.viewMainWIn.username = username
-        # self.viewMainWIn.exitSignal.connect(self.loadDecryptView)  # 不需要回到登录界面可以省略
-        self.viewMainWIn.show()
-        end = time.time()
-        print('ok', end - start)
-        # self.viewMainWIn.signUp()
+    def load_main_window(self, username=''):
+        """Open chat main window."""
+        username = username or ''
+        self.view_main_window = mainview.MainWinController(username=username)
+        self.view_main_window.setWindowTitle("Chat")
+        self.view_main_window.username = username
+        self.view_main_window.show()
 
 
 if __name__ == '__main__':
     app = QApplication(sys.argv)
     view = ViewController()
-    # view.loadPCDecryptView()
-    view.loadDecryptView()  # 进入登录界面，如果view login不是成员变量，则离开作用域后失效。
-    # view.loadMainWinView('102')
+    view.load_decrypt_view()
     sys.exit(app.exec_())

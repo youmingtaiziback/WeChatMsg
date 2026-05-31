@@ -44,7 +44,7 @@ def plot_emotion(wxid):
     datas, emotions = emotion_analysis(wxid)  # 获取数据
     max_ = max(emotions)
     min_ = min(emotions)
-    c = (
+    (
         Line()
         .add_xaxis(
             xaxis_data=datas,

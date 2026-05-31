@@ -46,7 +46,7 @@ def send_recv_rate(username):
     recv_num = data.recv_nums(username)
     total_num = send_num + recv_num
     print(send_num, recv_num)
-    c = (
+    (
         Pie(init_opts=opts.InitOpts(
             # bg_color='rgb(240,240,240)',
             width=f"{charts_width}px",
@@ -85,7 +85,7 @@ def msg_type_rate(username):
             new_data.append(('未知类型', t[1]))
     new_data.append(('其他', data2))
 
-    c = (
+    (
         Pie(init_opts=opts.InitOpts(width=f"{charts_width}px", height=f"{charts_height}px"))
         .add(
             "",
@@ -108,9 +108,6 @@ def msg_type_rate(username):
 def message_word_cloud(username):
     text = data.get_text(username)
     total_msg_len = len(text)
-    word_list = jieba.cut(text)
-    # word = " ".join(word_list)
-    # print(word)
     stopwords = set()
     content = [line.strip() for line in open('./app/data/stopwords.txt', 'r', encoding='utf-8').readlines()]
     stopwords.update(content)
@@ -144,7 +141,7 @@ def calendar_chart(username):
         return False
     min_ = min(map(lambda x: x[1], msg_data))
     max_ = max(map(lambda x: x[1], msg_data))
-    c = (
+    (
         Calendar(init_opts=opts.InitOpts(width=f"{charts_width}px", height=f"{charts_height}px"))
         .add(
             "",
@@ -176,7 +173,7 @@ def month_num(username):
     msg_data = data.get_msg_by_month(username, year='2022')
     y_data = list(map(lambda x: x[1], msg_data))
     x_axis = list(map(lambda x: x[0], msg_data))
-    c = (
+    (
         Bar(init_opts=opts.InitOpts(width=f"{charts_width}px", height=f"{charts_height}px"))
         .add_xaxis(x_axis)
         .add_yaxis("消息数量", y_data)
@@ -197,7 +194,7 @@ def chat_session(username):
     # print(x_axis)
     # print(y_data)
     # max_ = max(y_data)
-    c = (
+    (
         Line(init_opts=opts.InitOpts(width=f"{charts_width}px", height=f"{charts_height}px"))
         .add_xaxis(xaxis_data=x_axis)
         .add_yaxis(
@@ -237,10 +234,6 @@ def sport(username):
         try:
             timestamp, content, t = sport
             rank_data = xmltodict.parse(content)
-            sub_data = rank_data['msg']['appmsg']['hardwareinfo']['messagenodeinfo']
-            # print(sub_data)
-            # my_rank = sub_data['rankinfo']['rank']['rankdisplay']
-            # my_steps = int(sub_data['rankinfo']['score']['scoredisplay'])
             # print(f'rank: {my_rank},steps: {my_steps}')
             rank_view = rank_data['msg']['appmsg']['hardwareinfo']['rankview']['rankinfolist']['rankinfo']
             for userinfo in rank_view:
@@ -362,7 +355,6 @@ def sport(username):
 @log
 def chat_start_endTime(username):
     start_time = data.get_msg_start_time(username)
-    end_time = data.get_msg_end_time(username)
     year = start_time[:4]
     month = start_time[5:7]
     day = start_time[8:10]

@@ -96,7 +96,7 @@ def is_db_exist() -> bool:
                 return True
             else:
                 return False
-        except Exception as e:
+        except Exception:
             return False
     return False
 
@@ -134,7 +134,7 @@ def decrypt(db, key):
         """
     with open('./app/data/config.txt', 'w') as f:
         f.write(param)
-    p = os.system(f"{os.path.abspath('.')}{cmd} {db} < ./app/data/config.txt")
+    os.system(f"{os.path.abspath('.')}{cmd} {db} < ./app/data/config.txt")
     global DB
     global cursor
     DB = sqlite3.connect("./app/DataBase/Msg.db", check_same_thread=False)

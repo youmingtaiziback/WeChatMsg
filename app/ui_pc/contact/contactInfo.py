@@ -114,7 +114,7 @@ class ContactInfo(QWidget, Ui_Form):
         reply.setText(f"导出聊天记录成功\n在.\\data\\目录下")
         reply.addButton("确认", QMessageBox.AcceptRole)
         reply.addButton("取消", QMessageBox.RejectRole)
-        api = reply.exec_()
+        reply.exec_()
         self.view_userinfo.progressBar.setVisible(False)
 
     def output_progress(self, value):

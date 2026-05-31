@@ -191,10 +191,7 @@ class ChatController(QWidget, Ui_Form):
         :param message:
         :return:
         """
-        msgId = message[0]
-        # print(msgId, type(msgId))
         self.message.moveCursor(self.message.textCursor().Start)
-        ta_username = message[7]
         msgType = str(message[2])
         isSend = message[4]
         content = message[8]

@@ -31,14 +31,9 @@ def parser_xml(xml_string):
     # Parse the XML string
     root = ET.fromstring(xml_string)
     emoji = root.find('./emoji')
-    # Accessing attributes of the 'emoji' element
-    fromusername = emoji.get('fromusername')
-    tousername = emoji.get('tousername')
     md5 = emoji.get('md5')
     cdnurl = emoji.get('cdnurl')
-    encrypturl = emoji.get('encrypturl')
     thumburl = emoji.get('thumburl')
-    externurl = emoji.get('externurl')
     androidmd5 = emoji.get('androidmd5')
     width = emoji.get('width')
     height = emoji.get('height')
